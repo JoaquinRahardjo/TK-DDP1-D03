@@ -1,0 +1,56 @@
+{
+    "label": {
+        "colours": {
+            "normal_text": "#2B2B2B"
+        },
+        "font": {
+            "name": "noto_sans",
+            "size": "15",
+            "bold": "0"
+        }
+    },
+    "#timer_label": {
+        "colours": {
+            "normal_text": "#1E293B"
+        },
+        "font": {
+            "name": "noto_sans",
+            "size": "44",
+            "bold": "1"
+        }
+    },
+    "#section_title": {
+        "colours": {
+            "normal_text": "#0F172A"
+        },
+        "font": {
+            "name": "noto_sans",
+            "size": "16",
+            "bold": "1"
+        }
+    },
+    "#hunger_bar": {
+        "colours": {
+            "filled_bar": "#E07A5F",
+            "unfilled_bar": "#E2E8F0",
+            "normal_border": "#CBD5E1",
+            "normal_text": "#0F172A"
+        }
+    },
+    "#thirst_bar": {
+        "colours": {
+            "filled_bar": "#3B82F6",
+            "unfilled_bar": "#E2E8F0",
+            "normal_border": "#CBD5E1",
+            "normal_text": "#0F172A"
+        }
+    },
+    "#mood_bar": {
+        "colours": {
+            "filled_bar": "#10B981",
+            "unfilled_bar": "#E2E8F0",
+            "normal_border": "#CBD5E1",
+            "normal_text": "#0F172A"
+        }
+    }
+}

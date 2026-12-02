@@ -1,3 +1,4 @@
+import os
 import pygame
 import pygame_gui
 
@@ -5,9 +6,10 @@ import pygame_gui
 class GameUI:
     def __init__(self, window_size=(960, 600)):
         self.window_size = window_size
-        self.manager = pygame_gui.UIManager(window_size)
+        theme_path = "assets/theme.json" if os.path.exists("assets/theme.json") else None
+        self.manager = pygame_gui.UIManager(window_size, theme_path)
 
-        # Data dummy sementara (nanti diganti objek Pet & Habit dari Anggota 1)
+        # Data dummy sementara (nanti diganti objek Pet, Pomodoro, & Habit dari tim)
         self.level = 1
         self.exp = 30
         self.coins = 50
@@ -17,17 +19,49 @@ class GameUI:
         self.dummy_habits = ["Minum air putih", "Review materi DDP 1"]
         self.habit_row_widgets = []
 
+        # Referensi jendela pop-up aktif
+        self.shop_window = None
+        self.break_window = None
+
+        # Muat aset sprite pet (jika sudah tersedia di folder assets/)
+        self.pet_sprites = self._load_pet_sprites()
+
         self._setup_pet_panel()
         self._setup_pomodoro_panel()
         self._setup_habit_panel()
         self.refresh_habit_list()
 
+    def _load_pet_sprites(self):
+        sprite_files = {
+            "happy": "assets/pet_happy.png",
+            "hungry": "assets/pet_hungry.png",
+            "thirsty": "assets/pet_thirsty.png",
+            "sad": "assets/pet_sad.png",
+        }
+        loaded = {}
+        for state, path in sprite_files.items():
+            if os.path.exists(path):
+                img = pygame.image.load(path).convert_alpha()
+                loaded[state] = pygame.transform.smoothscale(img, (200, 200))
+            else:
+                loaded[state] = None
+        return loaded
+
+    def _get_pet_state(self):
+        if self.mood < 40:
+            return "sad"
+        if self.hunger < 40:
+            return "hungry"
+        if self.thirst < 40:
+            return "thirsty"
+        return "happy"
+
     def _setup_pet_panel(self):
-        # Info Level, EXP, dan Coins
         self.stats_header = pygame_gui.elements.UILabel(
             relative_rect=pygame.Rect((40, 35), (380, 30)),
             text=f"Level {self.level}  |  EXP: {self.exp}/100  |  Coins: {self.coins}",
             manager=self.manager,
+            object_id="#section_title",
         )
 
         # Status Bar: Hunger
@@ -39,6 +73,7 @@ class GameUI:
         self.hunger_bar = pygame_gui.elements.UIProgressBar(
             relative_rect=pygame.Rect((50, 320), (360, 22)),
             manager=self.manager,
+            object_id="#hunger_bar",
         )
         self.hunger_bar.set_current_progress(self.hunger)
 
@@ -51,6 +86,7 @@ class GameUI:
         self.thirst_bar = pygame_gui.elements.UIProgressBar(
             relative_rect=pygame.Rect((50, 375), (360, 22)),
             manager=self.manager,
+            object_id="#thirst_bar",
         )
         self.thirst_bar.set_current_progress(self.thirst)
 
@@ -63,10 +99,11 @@ class GameUI:
         self.mood_bar = pygame_gui.elements.UIProgressBar(
             relative_rect=pygame.Rect((50, 430), (360, 22)),
             manager=self.manager,
+            object_id="#mood_bar",
         )
         self.mood_bar.set_current_progress(self.mood)
 
-        # Tombol Shop & Tombol Simulasi Break Mission
+        # Tombol Shop & Simulasi Break Mission
         self.shop_btn = pygame_gui.elements.UIButton(
             relative_rect=pygame.Rect((50, 485), (170, 45)),
             text="Open Shop",
@@ -83,24 +120,26 @@ class GameUI:
             relative_rect=pygame.Rect((480, 32), (440, 28)),
             text="POMODORO TIMER - FOCUS SESSION",
             manager=self.manager,
+            object_id="#section_title",
         )
         self.timer_label = pygame_gui.elements.UILabel(
-            relative_rect=pygame.Rect((480, 68), (440, 50)),
+            relative_rect=pygame.Rect((480, 65), (440, 60)),
             text="25:00",
             manager=self.manager,
+            object_id="#timer_label",
         )
         self.start_btn = pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((495, 135), (125, 42)),
+            relative_rect=pygame.Rect((495, 140), (125, 42)),
             text="Start",
             manager=self.manager,
         )
         self.pause_btn = pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((637, 135), (125, 42)),
+            relative_rect=pygame.Rect((637, 140), (125, 42)),
             text="Pause",
             manager=self.manager,
         )
         self.reset_btn = pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((780, 135), (125, 42)),
+            relative_rect=pygame.Rect((780, 140), (125, 42)),
             text="Reset",
             manager=self.manager,
         )
@@ -110,6 +149,7 @@ class GameUI:
             relative_rect=pygame.Rect((480, 242), (440, 28)),
             text="DAILY HABITS (Max 5)",
             manager=self.manager,
+            object_id="#section_title",
         )
         self.habit_input = pygame_gui.elements.UITextEntryLine(
             relative_rect=pygame.Rect((480, 278), (345, 36)),
@@ -121,8 +161,126 @@ class GameUI:
             manager=self.manager,
         )
 
+    def _update_stats_display(self):
+        # Pastikan nilai bar selalu berada di rentang 0 - 100
+        self.hunger = max(0, min(100, self.hunger))
+        self.thirst = max(0, min(100, self.thirst))
+        self.mood = max(0, min(100, self.mood))
+
+        if self.exp >= 100:
+            self.level += self.exp // 100
+            self.exp = self.exp % 100
+
+        self.stats_header.set_text(
+            f"Level {self.level}  |  EXP: {self.exp}/100  |  Coins: {self.coins}"
+        )
+        self.hunger_label.set_text(f"Hunger: {self.hunger}/100")
+        self.hunger_bar.set_current_progress(self.hunger)
+
+        self.thirst_label.set_text(f"Thirst: {self.thirst}/100")
+        self.thirst_bar.set_current_progress(self.thirst)
+
+        self.mood_label.set_text(f"Mood: {self.mood}/100")
+        self.mood_bar.set_current_progress(self.mood)
+
+    def open_shop_popup(self):
+        if self.shop_window is not None and self.shop_window.alive():
+            return
+
+        self.shop_window = pygame_gui.elements.UIWindow(
+            rect=pygame.Rect((250, 140), (460, 290)),
+            manager=self.manager,
+            window_display_title="Pet Shop",
+        )
+
+        self.shop_info_label = pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((20, 15), (400, 30)),
+            text=f"Saldo Koin Kamu: {self.coins} Coins",
+            manager=self.manager,
+            container=self.shop_window,
+            object_id="#section_title",
+        )
+
+        # Item 1: Food
+        pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((20, 65), (270, 35)),
+            text="Healthy Meal (+25 Hunger) - 15 Coins",
+            manager=self.manager,
+            container=self.shop_window,
+        )
+        self.buy_food_btn = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((310, 65), (105, 35)),
+            text="Buy",
+            manager=self.manager,
+            container=self.shop_window,
+        )
+
+        # Item 2: Drink
+        pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((20, 115), (270, 35)),
+            text="Fresh Water (+25 Thirst) - 10 Coins",
+            manager=self.manager,
+            container=self.shop_window,
+        )
+        self.buy_drink_btn = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((310, 115), (105, 35)),
+            text="Buy",
+            manager=self.manager,
+            container=self.shop_window,
+        )
+
+        # Item 3: Toy
+        pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((20, 165), (270, 35)),
+            text="Plush Toy (+25 Mood) - 20 Coins",
+            manager=self.manager,
+            container=self.shop_window,
+        )
+        self.buy_toy_btn = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((310, 165), (105, 35)),
+            text="Buy",
+            manager=self.manager,
+            container=self.shop_window,
+        )
+
+    def open_break_popup(self):
+        if self.break_window is not None and self.break_window.alive():
+            return
+
+        self.break_window = pygame_gui.elements.UIWindow(
+            rect=pygame.Rect((250, 165), (460, 240)),
+            manager=self.manager,
+            window_display_title="Break Time Mission!",
+        )
+
+        pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((20, 20), (400, 30)),
+            text="Misi Istirahat Sehat (5 Menit):",
+            manager=self.manager,
+            container=self.break_window,
+            object_id="#section_title",
+        )
+        pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((20, 58), (400, 35)),
+            text="Minum 1 gelas air putih & regangkan bahu!",
+            manager=self.manager,
+            container=self.break_window,
+        )
+
+        self.complete_mission_btn = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((45, 125), (170, 42)),
+            text="Selesai (+Reward)",
+            manager=self.manager,
+            container=self.break_window,
+        )
+        self.skip_mission_btn = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((235, 125), (170, 42)),
+            text="Lewati (-Mood)",
+            manager=self.manager,
+            container=self.break_window,
+        )
+
     def refresh_habit_list(self):
-        # Hapus widget baris lama sebelum menggambar ulang daftar terbaru
         for row in self.habit_row_widgets:
             row["label"].kill()
             row["done_btn"].kill()
@@ -156,7 +314,14 @@ class GameUI:
             )
 
     def handle_event(self, event):
+        if event.type == pygame_gui.UI_WINDOW_CLOSE:
+            if event.ui_element == self.shop_window:
+                self.shop_window = None
+            elif event.ui_element == self.break_window:
+                self.break_window = None
+
         if event.type == pygame_gui.UI_BUTTON_PRESSED:
+            # Tombol panel utama
             if event.ui_element == self.start_btn:
                 print("[UI] Pomodoro Start diklik")
             elif event.ui_element == self.pause_btn:
@@ -164,26 +329,64 @@ class GameUI:
             elif event.ui_element == self.reset_btn:
                 print("[UI] Pomodoro Reset diklik")
             elif event.ui_element == self.shop_btn:
-                print("[UI] Membuka jendela Shop...")
+                self.open_shop_popup()
             elif event.ui_element == self.test_break_btn:
-                print("[UI] Membuka pop-up Misi Break...")
+                self.open_break_popup()
             elif event.ui_element == self.add_habit_btn:
                 new_habit = self.habit_input.get_text().strip()
                 if new_habit and len(self.dummy_habits) < 5:
                     self.dummy_habits.append(new_habit)
                     self.habit_input.set_text("")
                     self.refresh_habit_list()
+
+            # Tombol di dalam Pop-up Shop
+            elif self.shop_window is not None and event.ui_element == self.buy_food_btn:
+                if self.coins >= 15:
+                    self.coins -= 15
+                    self.hunger += 25
+                    self._update_stats_display()
+                    self.shop_info_label.set_text(f"Saldo Koin Kamu: {self.coins} Coins")
+                else:
+                    self.shop_info_label.set_text("Koin tidak cukup! (Butuh 15 Coins)")
+            elif self.shop_window is not None and event.ui_element == self.buy_drink_btn:
+                if self.coins >= 10:
+                    self.coins -= 10
+                    self.thirst += 25
+                    self._update_stats_display()
+                    self.shop_info_label.set_text(f"Saldo Koin Kamu: {self.coins} Coins")
+                else:
+                    self.shop_info_label.set_text("Koin tidak cukup! (Butuh 10 Coins)")
+            elif self.shop_window is not None and event.ui_element == self.buy_toy_btn:
+                if self.coins >= 20:
+                    self.coins -= 20
+                    self.mood += 25
+                    self._update_stats_display()
+                    self.shop_info_label.set_text(f"Saldo Koin Kamu: {self.coins} Coins")
+                else:
+                    self.shop_info_label.set_text("Koin tidak cukup! (Butuh 20 Coins)")
+
+            # Tombol di dalam Pop-up Break Mission
+            elif self.break_window is not None and event.ui_element == self.complete_mission_btn:
+                self.exp += 20
+                self.coins += 15
+                self.mood += 10
+                self._update_stats_display()
+                self.break_window.kill()
+                self.break_window = None
+            elif self.break_window is not None and event.ui_element == self.skip_mission_btn:
+                self.mood -= 25
+                self._update_stats_display()
+                self.break_window.kill()
+                self.break_window = None
+
+            # Tombol Done / X pada setiap baris habit
             else:
-                # Cek klik tombol Done / X pada setiap baris habit
                 for row in self.habit_row_widgets:
                     if event.ui_element == row["done_btn"]:
-                        completed = self.dummy_habits.pop(row["index"])
+                        self.dummy_habits.pop(row["index"])
                         self.coins += 10
                         self.exp += 15
-                        self.stats_header.set_text(
-                            f"Level {self.level}  |  EXP: {self.exp}/100  |  Coins: {self.coins}"
-                        )
-                        print(f"[UI] Habit '{completed}' selesai! +10 Coins, +15 EXP")
+                        self._update_stats_display()
                         self.refresh_habit_list()
                         break
                     elif event.ui_element == row["del_btn"]:
@@ -197,15 +400,28 @@ class GameUI:
         self.manager.update(time_delta)
 
     def draw(self, screen):
-        # Background utama
         screen.fill((242, 238, 230))
 
-        # Kartu latar untuk 3 zona agar tata letak rapi
+        # Kartu latar 3 zona utama
         pygame.draw.rect(screen, (255, 253, 248), (20, 20, 420, 560), border_radius=14)
         pygame.draw.rect(screen, (255, 253, 248), (460, 20, 480, 190), border_radius=14)
         pygame.draw.rect(screen, (255, 253, 248), (460, 230, 480, 350), border_radius=14)
 
-        # Area placeholder Pet (nanti diganti screen.blit(pet_sprite, (130, 80)))
-        pygame.draw.rect(screen, (175, 215, 200), (130, 80, 200, 200), border_radius=20)
+        # Render sprite pet sesuai kondisi, atau gunakan kotak warna sebagai fallback
+        current_state = self._get_pet_state()
+        sprite = self.pet_sprites.get(current_state)
+
+        if sprite is not None:
+            screen.blit(sprite, (130, 80))
+        else:
+            fallback_colors = {
+                "happy": (175, 215, 200),
+                "hungry": (240, 175, 140),
+                "thirsty": (155, 200, 240),
+                "sad": (185, 190, 205),
+            }
+            pygame.draw.rect(
+                screen, fallback_colors[current_state], (130, 80, 200, 200), border_radius=20
+            )
 
         self.manager.draw_ui(screen)
