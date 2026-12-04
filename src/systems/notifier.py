@@ -35,19 +35,6 @@ class Notifier:
     # Notifikasi desktop
     # ------------------------------------------------------------------
     def notify(self, title: str, message: str, timeout: int = 8, blocking: bool = False) -> bool:
-        """Munculkan notifikasi pop-up di desktop.
-
-        Dikirim lewat thread terpisah supaya game loop tidak tersendat
-        (di beberapa OS plyer menunggu sampai notifikasi hilang).
-
-        Args:
-            blocking: True untuk menunggu pengiriman selesai (dipakai di tes).
-
-        Returns:
-            True jika notifikasi berhasil dikirim, False jika gagal/dimatikan.
-            Dengan blocking=False, hasilnya selalu True bila fitur aktif
-            (pengiriman sebenarnya berjalan di belakang layar).
-        """
         if not self.notifications_enabled:
             return False
 
@@ -94,12 +81,6 @@ class Notifier:
     # Efek suara
     # ------------------------------------------------------------------
     def play_sfx(self, name: str) -> bool:
-        """Mainkan efek suara ``name`` ("button", "break", "level_up").
-
-        Returns:
-            True jika suara dimainkan, False jika dimatikan / file tidak ada /
-            audio tidak tersedia.
-        """
         if not self.sound_enabled:
             return False
         if not self._init_mixer():
@@ -160,12 +141,6 @@ class Notifier:
     # Integrasi dengan PomodoroTimer
     # ------------------------------------------------------------------
     def connect_timer(self, timer) -> None:
-        """Sambungkan ke PomodoroTimer: notifikasi + SFX otomatis.
-
-        - focus_end : notifikasi pop-up + SFX "break"
-        - break_end : notifikasi pop-up
-        """
-
         def on_focus_end() -> None:
             break_minutes = timer.break_seconds / 60
             self.notify_focus_end(break_minutes if timer.auto_start_break else None)
