@@ -1,7 +1,14 @@
 {
+    "window": {
+        "colours": {
+            "dark_bg": "#FFFDF8",
+            "normal_border": "#CBD5E1"
+        }
+    },
     "label": {
         "colours": {
-            "normal_text": "#2B2B2B"
+            "normal_text": "#2B2B2B",
+            "dark_bg": "#00000000"
         },
         "font": {
             "name": "noto_sans",
@@ -11,7 +18,8 @@
     },
     "#timer_label": {
         "colours": {
-            "normal_text": "#1E293B"
+            "normal_text": "#1E293B",
+            "dark_bg": "#00000000"
         },
         "font": {
             "name": "noto_sans",
@@ -21,7 +29,8 @@
     },
     "#section_title": {
         "colours": {
-            "normal_text": "#0F172A"
+            "normal_text": "#0F172A",
+            "dark_bg": "#00000000"
         },
         "font": {
             "name": "noto_sans",

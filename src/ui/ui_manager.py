@@ -188,7 +188,7 @@ class GameUI:
             return
 
         self.shop_window = pygame_gui.elements.UIWindow(
-            rect=pygame.Rect((250, 140), (460, 290)),
+            rect=pygame.Rect((225, 140), (510, 290)),
             manager=self.manager,
             window_display_title="Pet Shop",
         )
