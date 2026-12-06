@@ -1,5 +1,8 @@
 import pygame
 from src.ui.ui_manager import GameUI
+from src.models.pet import Pet
+from src.models.habit import HabitManager
+from src.systems.pomodoro import PomodoroTimer
 
 WINDOW_SIZE = (960, 600)
 
@@ -10,7 +13,12 @@ def main():
     pygame.display.set_caption("Healthy Pomodoro Pet")
     clock = pygame.time.Clock()
 
-    ui = GameUI(WINDOW_SIZE)
+    # Di main.py nanti saat integrasi:
+    pet = Pet(coins=50) #coins hanya untuk testing, nanti dihapus
+    habit_manager = HabitManager()
+    pomodoro = PomodoroTimer()
+
+    ui = GameUI(WINDOW_SIZE, pet=pet, habit_manager=habit_manager, pomodoro=pomodoro)
 
     running = True
     while running:
