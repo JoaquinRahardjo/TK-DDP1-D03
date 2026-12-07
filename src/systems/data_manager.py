@@ -80,13 +80,21 @@ class DataManager:
         """
         habit_list = getattr(habits, "habits", habits)  # terima list ATAU tracker
         try:
+            plain_inventory = _to_plain(inventory) if inventory is not None else {}
+            if (
+                isinstance(plain_inventory, dict)
+                and set(plain_inventory.keys()) == {"items"}
+                and isinstance(plain_inventory["items"], dict)
+            ):
+                plain_inventory = plain_inventory["items"]
+
             payload = {
                 "version": SAVE_VERSION,
                 "saved_at": datetime.now().isoformat(timespec="seconds"),
                 "last_open_date": date.today().isoformat(),
                 "pet": _to_plain(pet),
                 "habits": [_to_plain(h) for h in habit_list],
-                "inventory": _to_plain(inventory) if inventory is not None else {},
+                "inventory": plain_inventory,
                 "coins": int(coins),
                 "settings": dict(settings) if settings else {},
             }
@@ -175,8 +183,15 @@ class DataManager:
         else:
             self._warn(game, "Daftar habit tidak valid, diabaikan.")
 
-        # Inventory
+        # Inventory (mendukung dict {nama: qty} maupun hasil Inventory.to_dict() {"items": ...})
         inventory_data = raw.get("inventory", {})
+        if (
+            isinstance(inventory_data, dict)
+            and set(inventory_data.keys()) == {"items"}
+            and isinstance(inventory_data["items"], dict)
+        ):
+            inventory_data = inventory_data["items"]
+
         if isinstance(inventory_data, dict):
             for key, qty in inventory_data.items():
                 if isinstance(qty, int) and not isinstance(qty, bool) and qty >= 0:
@@ -187,11 +202,19 @@ class DataManager:
             self._warn(game, "Inventory tidak valid, diabaikan.")
 
         # Coins
-        coins = raw.get("coins", 0)
-        if isinstance(coins, int) and not isinstance(coins, bool) and coins >= 0:
-            game.coins = coins
+        if "coins" in raw:
+            coins = raw["coins"]
+            if isinstance(coins, int) and not isinstance(coins, bool) and coins >= 0:
+                game.coins = coins
+            else:
+                self._warn(game, "Jumlah coin tidak valid, diset ke 0.")
         else:
-            self._warn(game, "Jumlah coin tidak valid, diset ke 0.")
+            pet_coins = getattr(game.pet, "coins", 0)
+            if isinstance(pet_coins, int) and not isinstance(pet_coins, bool) and pet_coins >= 0:
+                game.coins = pet_coins
+
+        if isinstance(pet_data, dict) and "coins" not in pet_data and hasattr(game.pet, "coins"):
+            game.pet.coins = game.coins
 
         # Settings
         settings = raw.get("settings", {})

@@ -38,6 +38,17 @@
             "bold": "1"
         }
     },
+    "#sub_label": {
+        "colours": {
+            "normal_text": "#475569",
+            "dark_bg": "#00000000"
+        },
+        "font": {
+            "name": "noto_sans",
+            "size": "13",
+            "bold": "0"
+        }
+    },
     "#hunger_bar": {
         "colours": {
             "filled_bar": "#E07A5F",
