@@ -100,6 +100,26 @@ class Notifier:
     def set_volume(self, volume: float) -> None:
         self.volume = max(0.0, min(1.0, volume))
 
+    def to_dict(self) -> Dict[str, object]:
+        return {
+            "notifications_enabled": self.notifications_enabled,
+            "sound_enabled": self.sound_enabled,
+            "volume": self.volume,
+        }
+
+    def apply_settings(self, data: dict) -> None:
+        if not isinstance(data, dict):
+            return
+        notif = data.get("notifications_enabled")
+        if isinstance(notif, bool):
+            self.notifications_enabled = notif
+        sound = data.get("sound_enabled")
+        if isinstance(sound, bool):
+            self.sound_enabled = sound
+        vol = data.get("volume")
+        if isinstance(vol, (int, float)) and not isinstance(vol, bool):
+            self.set_volume(float(vol))
+
     def _init_mixer(self) -> bool:
         if self._mixer_ready is None:
             try:

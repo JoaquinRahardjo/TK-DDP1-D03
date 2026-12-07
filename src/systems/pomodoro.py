@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import time
 from enum import Enum
 from typing import Callable, Dict, List, Optional
@@ -67,6 +68,8 @@ class PomodoroTimer:
         """
         focus = float(focus_minutes) * 60
         brk = float(break_minutes) * 60
+        if not (math.isfinite(focus) and math.isfinite(brk)):
+            raise ValueError("Durasi fokus dan break harus berupa angka valid.")
         if focus < self.MIN_SECONDS or brk < self.MIN_SECONDS:
             raise ValueError("Durasi fokus dan break harus lebih dari 0.")
         if focus > self.MAX_FOCUS_MINUTES * 60:
@@ -229,15 +232,17 @@ class PomodoroTimer:
         """Terapkan pengaturan dari dict hasil ``to_dict``. Nilai rusak diabaikan."""
         if not isinstance(data, dict):
             return
-        try:
-            self.set_durations(
-                data.get("focus_minutes", self.focus_seconds / 60),
-                data.get("break_minutes", self.break_seconds / 60),
-            )
-        except (ValueError, TypeError):
+        focus_min = data.get("focus_minutes", self.focus_seconds / 60)
+        break_min = data.get("break_minutes", self.break_seconds / 60)
+        if isinstance(focus_min, bool) or isinstance(break_min, bool):
             logger.warning("Pengaturan durasi tidak valid, memakai nilai saat ini.")
+        else:
+            try:
+                self.set_durations(focus_min, break_min)
+            except (ValueError, TypeError):
+                logger.warning("Pengaturan durasi tidak valid, memakai nilai saat ini.")
         sessions = data.get("completed_focus_sessions")
-        if isinstance(sessions, int) and sessions >= 0:
+        if isinstance(sessions, int) and not isinstance(sessions, bool) and sessions >= 0:
             self.completed_focus_sessions = sessions
 
     # ------------------------------------------------------------------

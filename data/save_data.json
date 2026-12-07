@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "saved_at": "2026-12-07T23:06:31",
+  "last_open_date": "2026-12-07",
+  "pet": {
+    "name": "Guppy",
+    "hunger": 90,
+    "thirst": 85,
+    "mood": 95,
+    "exp": 30,
+    "level": 1,
+    "coins": 15
+  },
+  "habits": [],
+  "inventory": {},
+  "coins": 15,
+  "settings": {
+    "focus_minutes": 25.0,
+    "break_minutes": 5.0,
+    "completed_focus_sessions": 1,
+    "notifications_enabled": true,
+    "sound_enabled": true,
+    "volume": 0.7
+  }
+}
