@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 
 import pygame
 
@@ -35,8 +36,14 @@ def create_game_session(data_manager=None):
     shop = Shop(inventory=inventory)
     mission_manager = BreakMissionManager()
 
-    pomodoro = PomodoroTimer()
-    pomodoro.apply_settings(game_data.settings)
+    pomodoro = PomodoroTimer(auto_start_focus=True)
+    sessions = (
+        game_data.settings.get("completed_focus_sessions")
+        if isinstance(game_data.settings, dict)
+        else None
+    )
+    if isinstance(sessions, int) and not isinstance(sessions, bool) and sessions >= 0:
+        pomodoro.completed_focus_sessions = sessions
 
     notifier = Notifier()
     notifier.apply_settings(game_data.settings)
@@ -70,8 +77,11 @@ def main():
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
     pygame.init()
+    logo_path = Path(__file__).resolve().parent / "assets" / "pet_logo.png"
+    if logo_path.is_file():
+        pygame.display.set_icon(pygame.image.load(str(logo_path)))
     screen = pygame.display.set_mode(WINDOW_SIZE)
-    pygame.display.set_caption("Healthy Pomodoro Pet")
+    pygame.display.set_caption("Panda Pet")
     clock = pygame.time.Clock()
 
     session = create_game_session()

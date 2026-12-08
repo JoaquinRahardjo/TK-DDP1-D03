@@ -56,6 +56,7 @@ class GameUI:
 
         self._current_date = date.today().isoformat()
         self._just_reset = False
+        self._reward_gain_timer = 0.0
 
         # Referensi jendela pop-up aktif
         self._shop_view = None
@@ -84,6 +85,16 @@ class GameUI:
     def _play_sfx(self, name):
         if self.notifier is not None:
             self.notifier.play_sfx(name)
+
+    def _show_habit_reward_gain(self, exp_amount, coin_amount):
+        self._set_label_text(self.exp_gain_label, f"+{exp_amount} EXP")
+        self._set_label_text(self.coin_gain_label, f"+{coin_amount} Coins")
+        self._reward_gain_timer = 4.5
+
+    def _clear_reward_gain(self):
+        self._set_label_text(self.exp_gain_label, "")
+        self._set_label_text(self.coin_gain_label, "")
+        self._reward_gain_timer = 0.0
 
     def _set_save_status(self, text):
         if hasattr(self, "save_status_label") and self.save_status_label.text != text:
@@ -182,7 +193,7 @@ class GameUI:
         for state, path in sprite_files.items():
             if os.path.exists(path):
                 img = pygame.image.load(path).convert_alpha()
-                loaded[state] = pygame.transform.smoothscale(img, (200, 200))
+                loaded[state] = pygame.transform.smoothscale(img, (300, 300))
             else:
                 loaded[state] = None
         return loaded
@@ -200,20 +211,32 @@ class GameUI:
 
     def _setup_pet_panel(self):
         self.stats_header = pygame_gui.elements.UILabel(
-            relative_rect=pygame.Rect((40, 32), (380, 30)),
+            relative_rect=pygame.Rect((40, 24), (380, 26)),
             text=f"Level {self.level}  |  EXP: {self.exp}/100  |  Coins: {self.coins}",
             manager=self.manager,
             object_id="#section_title",
         )
+        self.exp_gain_label = pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((165, 50), (115, 22)),
+            text="",
+            manager=self.manager,
+            object_id="#reward_label",
+        )
+        self.coin_gain_label = pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((285, 50), (125, 22)),
+            text="",
+            manager=self.manager,
+            object_id="#reward_label",
+        )
 
         # Status Bar: Hunger
         self.hunger_label = pygame_gui.elements.UILabel(
-            relative_rect=pygame.Rect((50, 286), (360, 22)),
+            relative_rect=pygame.Rect((50, 295), (360, 22)),
             text=f"Hunger: {self.hunger}/100",
             manager=self.manager,
         )
         self.hunger_bar = pygame_gui.elements.UIProgressBar(
-            relative_rect=pygame.Rect((50, 309), (360, 20)),
+            relative_rect=pygame.Rect((50, 317), (360, 20)),
             manager=self.manager,
             object_id="#hunger_bar",
         )
@@ -221,12 +244,12 @@ class GameUI:
 
         # Status Bar: Thirst
         self.thirst_label = pygame_gui.elements.UILabel(
-            relative_rect=pygame.Rect((50, 336), (360, 22)),
+            relative_rect=pygame.Rect((50, 340), (360, 22)),
             text=f"Thirst: {self.thirst}/100",
             manager=self.manager,
         )
         self.thirst_bar = pygame_gui.elements.UIProgressBar(
-            relative_rect=pygame.Rect((50, 359), (360, 20)),
+            relative_rect=pygame.Rect((50, 362), (360, 20)),
             manager=self.manager,
             object_id="#thirst_bar",
         )
@@ -234,12 +257,12 @@ class GameUI:
 
         # Status Bar: Mood
         self.mood_label = pygame_gui.elements.UILabel(
-            relative_rect=pygame.Rect((50, 386), (360, 22)),
+            relative_rect=pygame.Rect((50, 385), (360, 22)),
             text=f"Mood: {self.mood}/100",
             manager=self.manager,
         )
         self.mood_bar = pygame_gui.elements.UIProgressBar(
-            relative_rect=pygame.Rect((50, 409), (360, 20)),
+            relative_rect=pygame.Rect((50, 407), (360, 20)),
             manager=self.manager,
             object_id="#mood_bar",
         )
@@ -599,6 +622,7 @@ class GameUI:
             self.break_window = None
 
         self._just_reset = True
+        self._clear_reward_gain()
         self.sync_from_models()
         self.refresh_habit_list()
         self._set_save_status("Save dihapus. Game baru dimulai!")
@@ -841,6 +865,7 @@ class GameUI:
                             else:
                                 self._play_sfx("button")
                             self._set_label_text(self.habit_feedback_label, msg)
+                            self._show_habit_reward_gain(res["exp"], res["coins"])
                             self.sync_from_models()
                             self.refresh_habit_list()
                             self.save_now()
@@ -850,6 +875,7 @@ class GameUI:
                         self.dummy_habits.pop(row["index"])
                         self.coins += 10
                         self.exp += 15
+                        self._show_habit_reward_gain(15, 10)
                         self._update_stats_display()
                         self.refresh_habit_list()
                     break
@@ -881,6 +907,11 @@ class GameUI:
                 )
                 self.save_now(reason="Reset harian tersimpan")
 
+        if self._reward_gain_timer > 0:
+            self._reward_gain_timer -= max(0.0, time_delta)
+            if self._reward_gain_timer <= 0:
+                self._clear_reward_gain()
+
         if self.pomodoro is not None:
             self.pomodoro.update(time_delta)
             self.sync_from_models()
@@ -909,7 +940,7 @@ class GameUI:
         sprite = self.pet_sprites.get(current_state)
 
         if sprite is not None:
-            screen.blit(sprite, (130, 75))
+            screen.blit(sprite, (80, 42))
         else:
             fallback_colors = {
                 "happy": (175, 215, 200),
@@ -918,7 +949,7 @@ class GameUI:
                 "sad": (185, 190, 205),
             }
             pygame.draw.rect(
-                screen, fallback_colors[current_state], (130, 75, 200, 200), border_radius=20
+                screen, fallback_colors[current_state], (80, 74, 300, 220), border_radius=20
             )
 
         self.manager.draw_ui(screen)

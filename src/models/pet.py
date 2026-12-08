@@ -22,7 +22,7 @@ class Pet:
     # Ambang batas status dianggap "rendah" (untuk ekspresi gambar)
     LOW_THRESHOLD = 40
 
-    def __init__(self, name="Guppy", hunger=100, thirst=100, mood=100,
+    def __init__(self, name="Panda", hunger=100, thirst=100, mood=100,
                  exp=0, level=1, coins=0):
         self.name = name
         self.hunger = self._clamp(hunger)

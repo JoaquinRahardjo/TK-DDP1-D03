@@ -1,23 +1,23 @@
 {
   "version": 1,
-  "saved_at": "2026-12-07T23:06:31",
-  "last_open_date": "2026-12-07",
+  "saved_at": "2026-12-08T16:23:17",
+  "last_open_date": "2026-12-08",
   "pet": {
-    "name": "Guppy",
-    "hunger": 90,
-    "thirst": 85,
-    "mood": 95,
-    "exp": 30,
-    "level": 1,
-    "coins": 15
+    "name": "Panda",
+    "hunger": 40,
+    "thirst": 40,
+    "mood": 55,
+    "exp": 20,
+    "level": 3,
+    "coins": 90
   },
   "habits": [],
   "inventory": {},
-  "coins": 15,
+  "coins": 90,
   "settings": {
     "focus_minutes": 25.0,
     "break_minutes": 5.0,
-    "completed_focus_sessions": 1,
+    "completed_focus_sessions": 9,
     "notifications_enabled": true,
     "sound_enabled": true,
     "volume": 0.7

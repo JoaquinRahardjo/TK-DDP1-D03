@@ -31,7 +31,7 @@ class PomodoroTimer:
         focus_minutes: float = DEFAULT_FOCUS_MINUTES,
         break_minutes: float = DEFAULT_BREAK_MINUTES,
         auto_start_break: bool = True,
-        auto_start_focus: bool = False,
+        auto_start_focus: bool = True,
     ) -> None:
         """
         Args:
@@ -39,7 +39,7 @@ class PomodoroTimer:
             break_minutes: durasi sesi break (menit, boleh desimal).
             auto_start_break: setelah fokus habis, langsung masuk break.
             auto_start_focus: setelah break habis, langsung mulai fokus lagi.
-                Default False agar pemain yang memutuskan kapan lanjut nugas.
+                Default True agar siklus Pomodoro berjalan berulang sampai dihentikan.
         """
         self.auto_start_break = auto_start_break
         self.auto_start_focus = auto_start_focus
@@ -275,7 +275,7 @@ class PomodoroTimer:
 if __name__ == "__main__":
     # Demo singkat di terminal: python -m src.systems.pomodoro
     logging.basicConfig(level=logging.INFO)
-    demo = PomodoroTimer(focus_minutes=5 / 60, break_minutes=3 / 60)
+    demo = PomodoroTimer(focus_minutes=5 / 60, break_minutes=3 / 60, auto_start_focus=False)
     demo.subscribe("focus_end", lambda: print("\n>> fokus selesai"))
     demo.subscribe("break_start", lambda: print(">> break dimulai"))
     demo.subscribe("break_end", lambda: print("\n>> break selesai"))
