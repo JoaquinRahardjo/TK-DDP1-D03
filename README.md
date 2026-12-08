@@ -263,9 +263,9 @@ python test_integration.py   # Integrasi DataManager, Pomodoro, Notifier, dan Ga
 
 | Peran | Bagian | Nama |
 |---|---|---|
-| Anggota 1 | Models: Pet, Habit, Mission, Shop (Core OOP dan ekonomi game) | [isi nama] |
-| Anggota 2 | Systems: DataManager, Notifier, PomodoroTimer | [isi nama] |
-| Anggota 3 | UI: GameUI, views, tema, dan sprite | [isi nama] |
+| Anggota 1 | Models: Pet, Habit, Mission, Shop (Core OOP dan ekonomi game) | Najla Hashifah Efendi |
+| Anggota 2 | Systems: DataManager, Notifier, PomodoroTimer | Muhammad Lutfi |
+| Anggota 3 | UI: GameUI, views, tema, dan sprite, beserta main.py, assets, data | Joaquin Mulia Rahardjo |
 
 ## Lisensi
 Dirilis di bawah [Lisensi MIT](LICENSE).
