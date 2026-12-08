@@ -49,6 +49,17 @@
             "bold": "0"
         }
     },
+    "#reward_label": {
+        "colours": {
+            "normal_text": "#16A34A",
+            "dark_bg": "#00000000"
+        },
+        "font": {
+            "name": "noto_sans",
+            "size": "14",
+            "bold": "1"
+        }
+    },
     "#hunger_bar": {
         "colours": {
             "filled_bar": "#E07A5F",

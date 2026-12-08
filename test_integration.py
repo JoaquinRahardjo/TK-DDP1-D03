@@ -179,10 +179,17 @@ class TestGameUIFullIntegration(unittest.TestCase):
         self.assertEqual(len(session["habit_manager"].habits), 1)
         self.assertIn("sudah ada", ui.habit_feedback_label.text)
 
-        # Selesaikan habit -> +10 Coins, +20 EXP
+        # Selesaikan habit -> +10 Coins, +20 EXP dan muncul indikator di bawah bar
         _press_button(ui, ui.habit_row_widgets[0]["done_btn"])
         self.assertEqual(pet.coins, Habit.COIN_REWARD)
         self.assertEqual(pet.exp, Habit.EXP_REWARD)
+        self.assertEqual(ui.exp_gain_label.text, f"+{Habit.EXP_REWARD} EXP")
+        self.assertEqual(ui.coin_gain_label.text, f"+{Habit.COIN_REWARD} Coins")
+        self.assertGreater(ui.exp_gain_label.rect.top, ui.stats_header.rect.top)
+        self.assertGreater(ui.coin_gain_label.rect.top, ui.stats_header.rect.top)
+        ui.update(5.0)
+        self.assertEqual(ui.exp_gain_label.text, "")
+        self.assertEqual(ui.coin_gain_label.text, "")
 
         # Buka Shop & beli Apel (10 Coins) -> masuk Inventory & tersimpan
         _press_button(ui, ui.shop_btn)
@@ -223,9 +230,12 @@ class TestGameUIFullIntegration(unittest.TestCase):
         session, ui = self._make_ui()
         pet = session["pet"]
         pomodoro = session["pomodoro"]
-        pomodoro.set_durations(1 / 60, 1 / 60)  # 1 detik
+        pomodoro.set_durations(1 / 60, 2 / 60)  # 1 detik fokus, 2 detik break
 
-        with patch.object(session["notifier"], "notify", return_value=True) as mock_notify:
+        with (
+            patch.object(session["notifier"], "notify", return_value=True) as mock_notify,
+            patch.object(session["notifier"], "play_sfx", return_value=True) as mock_sfx,
+        ):
             _press_button(ui, ui.start_btn)
             self.assertEqual(pomodoro.state, PomodoroState.FOCUS)
             ui.update(1.5)
@@ -236,6 +246,13 @@ class TestGameUIFullIntegration(unittest.TestCase):
             self.assertIsNotNone(ui._break_view)
             self.assertEqual(len(session["mission_manager"].current_missions), 3)
             self.assertGreaterEqual(mock_notify.call_count, 1)
+            mock_sfx.assert_any_call("timer_sfx")
+
+            # Cek teks notifikasi saat fokus selesai memakai durasi break yang diset user
+            notif_args, notif_kwargs = mock_notify.call_args
+            self.assertEqual(notif_args[0], "Time to take a break, you deserve it!")
+            self.assertEqual(notif_args[1], f"{round(2 / 60, 2):g} minutes break")
+            self.assertEqual(notif_kwargs["icon_path"].name, "pet_logo.png")
 
             # Selesaikan 1 misi dan lewati 1 misi
             _press_button(ui, ui._break_view.rows[0]["done_btn"])
@@ -248,6 +265,17 @@ class TestGameUIFullIntegration(unittest.TestCase):
             _press_button(ui, ui._break_view.close_btn)
             self.assertIsNone(ui.break_window)
 
+            # Break selesai -> loop berlanjut otomatis ke FOCUS dan timer_sfx diputar lagi
+            sfx_calls_before = mock_sfx.call_count
+            ui.update(2.5)
+            self.assertEqual(pomodoro.state, PomodoroState.FOCUS)
+            self.assertGreater(mock_sfx.call_count, sfx_calls_before)
+            mock_sfx.assert_called_with("timer_sfx")
+
+            # Stop dengan Reset menghentikan loop
+            _press_button(ui, ui.reset_btn)
+            self.assertEqual(pomodoro.state, PomodoroState.IDLE)
+
     def test_settings_persistence_and_reset_save(self):
         session, ui = self._make_ui()
         _press_button(ui, ui.settings_btn)
@@ -259,16 +287,19 @@ class TestGameUIFullIntegration(unittest.TestCase):
         _press_button(ui, sv.save_btn)
         self.assertIn("tidak valid", sv.info_label.text)
 
-        # Input valid tersimpan
+        # Input valid diterapkan pada sesi aktif, lalu saat dibuka ulang timer kembali ke default
         sv.focus_input.set_text("40")
         sv.break_input.set_text("10")
         _press_button(ui, sv.notif_toggle_btn)  # ON -> OFF
         _press_button(ui, sv.sound_toggle_btn)  # ON -> OFF
         _press_button(ui, sv.save_btn)
+        self.assertEqual(session["pomodoro"].focus_seconds, 40 * 60)
+        self.assertEqual(session["pomodoro"].break_seconds, 10 * 60)
 
         session2 = create_game_session(data_manager=self.dm)
-        self.assertEqual(session2["pomodoro"].focus_seconds, 40 * 60)
-        self.assertEqual(session2["pomodoro"].break_seconds, 10 * 60)
+        self.assertEqual(session2["pomodoro"].focus_seconds, PomodoroTimer.DEFAULT_FOCUS_MINUTES * 60)
+        self.assertEqual(session2["pomodoro"].break_seconds, PomodoroTimer.DEFAULT_BREAK_MINUTES * 60)
+        self.assertEqual(session2["pomodoro"].state, PomodoroState.IDLE)
         self.assertFalse(session2["notifier"].notifications_enabled)
         self.assertFalse(session2["notifier"].sound_enabled)
 
@@ -310,6 +341,25 @@ class TestGameUIFullIntegration(unittest.TestCase):
             str(w.message) for w in caught if "Label Rect is too small" in str(w.message)
         ]
         self.assertEqual(label_warnings, [])
+
+    def test_pet_sprite_size_logo_and_windows_toast_payload(self):
+        _, ui = self._make_ui()
+        self.assertIsNotNone(ui.pet_sprites["happy"])
+        self.assertEqual(ui.pet_sprites["happy"].get_size(), (300, 300))
+
+        notifier = Notifier()
+        self.assertIsNotNone(notifier._find_sfx_file("timer_sfx"))
+        with patch("src.systems.notifier.subprocess.run") as mock_run:
+            mock_run.return_value.returncode = 0
+            mock_run.return_value.stderr = ""
+            ok = notifier.notify_focus_end(10, blocking=True)
+            self.assertTrue(ok)
+            mock_run.assert_called_once()
+            env_used = mock_run.call_args.kwargs["env"]
+            self.assertIn("Time to take a break, you deserve it!", env_used["TOAST_XML"])
+            self.assertIn("10 minutes break", env_used["TOAST_XML"])
+            self.assertIn("pet_logo.png", env_used["TOAST_XML"])
+            self.assertIn('<audio silent="true"/>', env_used["TOAST_XML"])
 
 
 if __name__ == "__main__":
