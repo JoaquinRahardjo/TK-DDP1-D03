@@ -1,10 +1,10 @@
 # TK-DDP1-D03
-# Healthy Pomodoro Pet
+# Panda Pet
 
-**Gamified Habit Tracker & Healthy Pomodoro Pet** adalah aplikasi desktop berbasis Python yang menggabungkan timer Pomodoro, pelacak kebiasaan (habit) harian, dan hewan peliharaan virtual. Setiap sesi fokus, habit yang diselesaikan, dan misi istirahat sehat memberi hadiah berupa Coin dan EXP untuk merawat pet, sehingga kebiasaan sehat terasa seperti permainan.
+**Panda Pet: Gamified Habit Tracker & Healthy Pomodoro Pet** adalah aplikasi desktop berbasis Python yang menggabungkan timer Pomodoro, pelacak kebiasaan (habit) harian, dan hewan peliharaan virtual. Setiap sesi fokus, habit yang diselesaikan, dan misi istirahat sehat memberi hadiah berupa Coin dan EXP untuk merawat pet, sehingga kebiasaan sehat terasa seperti permainan.
 
-Proyek Kelompok 3 kelas D untuk mata kuliah Dasar-dasar Pemrograman 1 (DDP1).
-Anggota Kelompok 3:
+Proyek Kelompok 3 Kelas D (D03) untuk mata kuliah Dasar-dasar Pemrograman 1 (DDP1).
+Anggota Kelompok:
 1. Joaquin Mulia Rahardjo
 2. Najla Hashifah Efendi
 3. Muhammad Lutfi
@@ -29,7 +29,7 @@ Anggota Kelompok 3:
 
 Bekerja atau belajar berjam-jam tanpa jeda membuat tubuh dan fokus cepat lelah, sementara kebiasaan sehat sulit dijaga konsisten. Timer Pomodoro biasa mudah diabaikan dan tidak memberi motivasi jangka panjang.
 
-Healthy Pomodoro Pet menjawabnya dengan gamifikasi:
+Panda Pet menjawabnya dengan gamifikasi:
 
 - **Pomodoro** mengatur ritme fokus dan istirahat.
 - **Misi istirahat sehat** (minum air, peregangan, istirahatkan mata) membuat waktu break benar-benar dipakai untuk merawat diri.
@@ -41,7 +41,7 @@ Healthy Pomodoro Pet menjawabnya dengan gamifikasi:
 - **Timer Pomodoro**: fokus 25 menit dan break 5 menit secara default, durasi dapat diatur (maksimal 180 menit fokus dan 60 menit break), pause, resume, reset, dan skip.
 - **Mode demo (fast-forward 60x)**: 1 detik asli sama dengan 1 menit, berguna untuk presentasi dan pengujian.
 - **Habit harian**: maksimal 5 habit aktif, nama kembar ditolak (tidak peka huruf besar-kecil), dan centang habit di-reset otomatis saat hari berganti.
-- **Pet virtual**: status Hunger, Thirst, dan Mood (0 sampai 100), sistem Level dan EXP, serta ekspresi pet (happy, hungry, thirsty, sad) yang berganti sesuai status terendah.
+- **Pet virtual (Panda)**: status Hunger, Thirst, dan Mood (0 sampai 100), sistem Level dan EXP, serta ekspresi pet (happy, hungry, thirsty, sad) yang berganti sesuai status terendah.
 - **Misi istirahat sehat**: setiap fokus selesai, 3 misi acak dari 7 katalog muncul. Selesaikan untuk hadiah, atau lewati dengan konsekuensi mood turun.
 - **Toko dan inventaris**: 9 item (makanan, minuman, mainan) yang dibeli dengan Coin lalu dipakai untuk memulihkan status pet.
 - **Notifikasi desktop dan efek suara** saat fokus dan break selesai.
@@ -93,7 +93,8 @@ TK-DDP1-D03/
 ├── test_integration.py    # Tes integrasi Systems + UI (unittest)
 ├── assets/
 │   ├── theme.json         # Tema pygame_gui
-│   └── pet_happy.png      # Sprite pet (happy, hungry, thirsty, sad)
+│   ├── pet_happy.png      # Sprite pet (happy, hungry, thirsty, sad)
+│   └── sfx/               # Efek suara: button, break, level_up
 ├── data/
 │   └── save_data.json     # Data simpanan pemain (dibuat otomatis)
 └── src/
@@ -118,26 +119,6 @@ Aplikasi dibagi menjadi tiga lapisan dengan tanggung jawab terpisah, dirakit ole
 - **Models** berisi aturan permainan (Pet, Habit, Mission, Shop). Tidak bergantung pada UI.
 - **Systems** berisi layanan pendukung (waktu, pemberitahuan, penyimpanan). Tidak mengenal UI.
 - **UI** menampilkan state dan meneruskan aksi pemain ke Models dan Systems.
-
-### Alur satu siklus fokus
-
-```mermaid
-sequenceDiagram
-    participant Loop as Game Loop (60 FPS)
-    participant UI as GameUI
-    participant T as PomodoroTimer
-    participant N as Notifier
-    participant D as DataManager
-
-    Loop->>UI: update(dt)
-    UI->>T: update(dt)
-    T-->>N: event focus_end
-    N->>N: notifikasi desktop + SFX "break"
-    T-->>UI: event focus_end
-    UI->>UI: pet.decay_per_cycle()<br/>buat 3 misi acak
-    UI->>D: save_game(snapshot)
-    UI->>UI: buka pop-up Break Missions
-```
 
 Timer hanya menerbitkan event (pola Observer). Notifier dan GameUI berlangganan lewat `subscribe`, sehingga timer tidak perlu mengenal keduanya dan callback yang error tidak mematikan timer.
 
@@ -211,14 +192,68 @@ Penyimpanan terjadi saat habit ditambah, diselesaikan, atau dihapus, setelah tra
 
 ## Instalasi dan Menjalankan
 
-Persyaratan: Python 3 (disarankan 3.9 atau lebih baru).
+### Yang dibutuhkan
+
+- **Python 3** (disarankan 3.9 atau lebih baru). Cek dengan `python --version`. Di macOS dan Linux, perintahnya bisa `python3`.
+- **pip** (biasanya sudah ikut terpasang bersama Python).
+- **Git** (opsional, hanya untuk `git clone`. Repo juga bisa diunduh sebagai ZIP dari GitHub).
+
+### Langkah 1: Unduh proyek
 
 ```bash
 git clone https://github.com/JoaquinRahardjo/TK-DDP1-D03.git
 cd TK-DDP1-D03
+```
+
+### Langkah 2 (disarankan): Buat virtual environment
+
+Supaya pustaka proyek ini tidak bercampur dengan proyek lain.
+
+```bash
+# Windows
+python -m venv venv
+venv\Scripts\activate
+
+# macOS / Linux
+python3 -m venv venv
+source venv/bin/activate
+```
+
+### Langkah 3: Instal semua pustaka yang dibutuhkan
+
+Jika **belum memiliki** `pygame-ce`, `pygame_gui`, atau `plyer`, pasang semuanya sekaligus dari `requirements.txt`:
+
+```bash
 pip install -r requirements.txt
+```
+
+Jika `pip` tidak dikenali, pakai `python -m pip install -r requirements.txt` (di macOS dan Linux: `python3 -m pip install -r requirements.txt`).
+
+Atau pasang satu per satu:
+
+```bash
+pip install "pygame-ce>=2.5.0" "pygame_gui>=0.6.14" "plyer>=2.1.0"
+```
+
+| Pustaka | Dipakai untuk | Kalau belum terpasang |
+|---|---|---|
+| `pygame-ce` | Jendela game, game loop, audio | Aplikasi tidak bisa dijalankan |
+| `pygame_gui` | Tombol, label, dan jendela pop-up | Aplikasi tidak bisa dijalankan |
+| `plyer` | Notifikasi desktop | Aplikasi tetap jalan, hanya tanpa notifikasi |
+
+Pastikan pemasangan berhasil:
+
+```bash
+pip show pygame-ce pygame_gui plyer
+```
+
+### Langkah 4: Jalankan aplikasi
+
+```bash
 python main.py
 ```
+
+Jendela "Panda Pet" (960 x 600) akan terbuka. Pada pertama kali dijalankan, game baru dimulai dan file `data/save_data.json` dibuat otomatis.
 
 Catatan:
 
@@ -265,7 +300,8 @@ python test_integration.py   # Integrasi DataManager, Pomodoro, Notifier, dan Ga
 |---|---|---|
 | Anggota 1 | Models: Pet, Habit, Mission, Shop (Core OOP dan ekonomi game) | Najla Hashifah Efendi |
 | Anggota 2 | Systems: DataManager, Notifier, PomodoroTimer | Muhammad Lutfi |
-| Anggota 3 | UI: GameUI, views, tema, dan sprite, beserta main.py, assets, data | Joaquin Mulia Rahardjo |
+| Anggota 3 | UI: GameUI, views, tema, dan sprite, beserta main.py, assets, dan data | Joaquin Mulia Rahardjo |
 
 ## Lisensi
+
 Dirilis di bawah [Lisensi MIT](LICENSE).
